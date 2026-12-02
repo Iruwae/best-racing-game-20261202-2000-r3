@@ -1,0 +1,121 @@
+/* Lumen Night GP — night street-circuit HUD, reference layout. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #05070f; overflow: hidden; height: 100%; }
+body { font-family: Arial, Helvetica, sans-serif; color: #fff; }
+#stage { position: relative; width: 1280px; height: 720px; margin: 0 auto; }
+#game { display: block; width: 1280px; height: 720px; background: #05070f; }
+
+.panel {
+  position: absolute;
+  background: rgba(8, 14, 28, 0.82);
+  border: 1px solid rgba(140, 180, 255, 0.25);
+  border-radius: 6px;
+  padding: 10px 16px;
+  backdrop-filter: blur(2px);
+}
+
+/* Top-left: LAP huge, TIME, POS */
+#hudTopLeft {
+  top: 18px; left: 18px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+  padding-right: 34px;
+  min-width: 250px;
+}
+#hudLap { font-size: 58px; font-weight: 900; line-height: 1; letter-spacing: 1px; }
+.hud-row { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
+.hud-label { font-size: 21px; font-weight: 700; color: #9fc3e8; letter-spacing: 2px; }
+.hud-clock { font-size: 20px; }
+#hudTime { font-size: 27px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#hudPos { font-size: 40px; font-weight: 900; line-height: 1; }
+.pos-arrow { font-size: 26px; color: #37d67a; margin-left: 6px; }
+
+/* Top-centre: sector label */
+#hudSectorWrap {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  background: rgba(8, 14, 28, 0.85);
+  border: 1px solid rgba(255, 205, 110, 0.45);
+  border-top: none; border-radius: 0 0 8px 8px;
+  padding: 6px 22px 8px;
+  font-size: 20px; font-weight: 800; letter-spacing: 3px; color: #ffd76a;
+}
+#hudSectorWrap .chev { color: #ffd76a; font-size: 18px; padding: 0 10px; }
+
+/* Top-right: minimap */
+#hudTopRight { top: 18px; right: 18px; padding: 8px; }
+#mapNorth {
+  position: absolute; top: 12px; right: 14px; z-index: 2;
+  font-size: 20px; font-weight: 900; color: #fff;
+}
+#minimap { display: block; width: 300px; height: 190px; }
+
+/* Bottom-left: giant speed + gear */
+#hudBottomLeft {
+  bottom: 18px; left: 18px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%);
+  padding-right: 34px;
+}
+.speed-row { display: flex; align-items: baseline; gap: 10px; }
+#hudSpeed { font-size: 92px; font-weight: 900; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.speed-unit { font-size: 26px; font-weight: 800; color: #dfe8f5; }
+.gear-row { display: flex; align-items: baseline; gap: 12px; margin-top: 2px; }
+#hudGear { font-size: 34px; font-weight: 900; }
+
+/* Bottom-centre: tyres / fuel / DRS */
+#hudBottomCenter {
+  bottom: 18px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 18px;
+}
+.tyre {
+  font-size: 13px; font-weight: 800; color: #7fb8e8;
+  border: 1px solid rgba(127, 184, 232, 0.5); border-radius: 4px; padding: 3px 7px;
+}
+.fuel { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+.fuel-bar {
+  display: inline-block; width: 90px; height: 12px;
+  background: rgba(255, 255, 255, 0.15); border-radius: 3px; overflow: hidden;
+}
+#hudFuelFill { display: block; height: 100%; width: 78%; background: #37d67a; }
+#hudFuelText { font-size: 19px; font-weight: 800; }
+.drs { font-size: 17px; font-weight: 800; padding: 4px 10px; border-radius: 4px; }
+.drs.on { color: #0a1410; background: #37d67a; }
+.drs.off { color: #9fb0c8; background: rgba(255, 255, 255, 0.12); }
+
+/* Bottom-right: DRS / ERS */
+#hudBottomRight { bottom: 18px; right: 18px; font-size: 19px; font-weight: 800; }
+#hudBottomRight .drs-tag { color: #ffd76a; }
+#hudBottomRight .dot { color: #8fa8c8; padding: 0 8px; }
+#hudBottomRight .ers-tag { color: #c9a7ff; }
+
+/* Overlays */
+#countdown {
+  position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%);
+  font-size: 170px; font-weight: 900; color: #fff;
+  text-shadow: 0 0 34px rgba(255, 210, 110, 0.75); display: none;
+}
+#finishPanel {
+  position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%);
+  background: rgba(8, 14, 28, 0.88); border: 1px solid rgba(255, 205, 110, 0.5);
+  border-radius: 10px; padding: 22px 44px; text-align: center; display: none;
+}
+.finish-title { font-size: 54px; font-weight: 900; color: #ffd76a; letter-spacing: 4px; }
+#finishText { font-size: 26px; font-weight: 800; margin-top: 6px; }
+#offTrack {
+  position: absolute; top: 90px; left: 50%; transform: translateX(-50%);
+  background: rgba(180, 20, 20, 0.9); padding: 8px 20px; border-radius: 6px;
+  font-size: 20px; font-weight: 800; display: none;
+}
+
+/* Touch controls */
+#touchLeft { position: absolute; left: 18px; bottom: 150px; display: flex; gap: 12px; }
+#touchRight { position: absolute; right: 18px; bottom: 150px; display: flex; gap: 12px; }
+.tbtn {
+  background: rgba(10, 18, 36, 0.75); color: #fff;
+  border: 1px solid rgba(160, 200, 255, 0.4); border-radius: 8px;
+  font-size: 20px; font-weight: 800; padding: 14px 20px; cursor: pointer;
+  user-select: none; -webkit-user-select: none; touch-action: none;
+}
+.tbtn:active { background: rgba(60, 110, 190, 0.8); }
+
+/* Frozen ?shot= states: no touch buttons, no clutter */
+body.shot #touchLeft, body.shot #touchRight { display: none; }

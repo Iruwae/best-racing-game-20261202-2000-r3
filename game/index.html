@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lumen Night GP — 3D F1 street race under the lights</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="1280" height="720"></canvas>
+
+  <!-- Top-left: LAP + TIME + POS (reference layout) -->
+  <div id="hudTopLeft" class="panel">
+    <div id="hudLap">LAP 2/3</div>
+    <div class="hud-row"><span class="hud-label">TIME</span><span class="hud-clock">⏱</span><span id="hudTime">01:23.456</span></div>
+    <div class="hud-row"><span class="hud-label">POS</span><span id="hudPos">2/4</span><span id="hudPosArrow" class="pos-arrow">▲</span></div>
+  </div>
+
+  <!-- Top-centre: sector label -->
+  <div id="hudSectorWrap"><span class="chev">⟨</span><span id="hudSector">SECTOR 2</span><span class="chev">⟩</span></div>
+
+  <!-- Top-right: minimap -->
+  <div id="hudTopRight" class="panel">
+    <div id="mapNorth">N</div>
+    <canvas id="minimap" width="300" height="190"></canvas>
+  </div>
+
+  <!-- Bottom-left: giant speed + gear -->
+  <div id="hudBottomLeft" class="panel">
+    <div class="speed-row"><span id="hudSpeed">287</span><span class="speed-unit">km/h</span></div>
+    <div class="gear-row"><span class="hud-label">GEAR</span><span id="hudGear">7</span></div>
+  </div>
+
+  <!-- Bottom-centre: tyres / fuel / DRS -->
+  <div id="hudBottomCenter" class="panel">
+    <span class="tyre">WET</span><span class="tyre">WET</span><span class="tyre">WET</span>
+    <span class="fuel">⛽<span class="fuel-bar"><span id="hudFuelFill"></span></span><span id="hudFuelText">78%</span></span>
+    <span id="hudDrs" class="drs on">DRS READY</span>
+  </div>
+
+  <!-- Bottom-right: DRS / ERS -->
+  <div id="hudBottomRight" class="panel">
+    <span class="drs-tag">[A] DRS</span><span class="dot">•</span><span class="ers-tag">[RB] <span id="hudErs">ERS: 54%</span></span>
+  </div>
+
+  <div id="countdown">3</div>
+  <div id="finishPanel"><div class="finish-title">FINISH</div><div id="finishText">P1 — 02:31.400</div></div>
+  <div id="offTrack">OFF TRACK — SLOW DOWN</div>
+
+  <!-- Touch controls (hidden in frozen ?shot= states) -->
+  <div id="touchLeft">
+    <button id="btnLeft" class="tbtn">◀</button>
+    <button id="btnRight" class="tbtn">▶</button>
+  </div>
+  <div id="touchRight">
+    <button id="btnBrake" class="tbtn">BRAKE</button>
+    <button id="btnGas" class="tbtn">GAS</button>
+  </div>
+</div>
+<script src="src/math3d.js"></script>
+<script src="src/track.js"></script>
+<script src="src/car.js"></script>
+<script src="src/rivals.js"></script>
+<script src="src/render.js"></script>
+<script src="src/game.js"></script>
+<script src="src/shots.js"></script>
+</body>
+</html>
