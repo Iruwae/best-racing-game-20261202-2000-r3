@@ -292,7 +292,7 @@
       ], '#fff2c0', 1, true);
       // screen-space glow halo at the head
       var sp = M.project(cam, top);
-      if (sp) glows.push({ x: sp.x, y: sp.y, r: 90, color: '255,220,140', a: 0.5, depth: sp.depth });
+      if (sp) glows.push({ x: sp.x, y: sp.y, r: 100, color: '255,220,140', a: 0.55, depth: sp.depth });
       // light cone: translucent triangle fan from head down to the road
       var road = T.posAt(L.s, -L.side * (T.ROAD_HALF - 1));
       var cone = [
@@ -304,11 +304,11 @@
       pushItem(items, cam, [cone[0], cone[1], cone[2], cone[2]], 'rgba(255,220,150,0.02)', 0.02);
       // pool of light on the asphalt under the lamp (bright core + wide wash)
       pushItem(items, cam, R.groundStrip(
-        T.posAt(L.s - 0.004, -L.side * 2), T.posAt(L.s + 0.004, -L.side * 2), 6, road[1] + 0.05
-      ), 'rgba(255,205,120,0.16)', 0.16);
+        T.posAt(L.s - 0.004, -L.side * 2), T.posAt(L.s + 0.004, -L.side * 2), 7.5, road[1] + 0.05
+      ), 'rgba(255,205,120,0.26)', 0.26);
       pushItem(items, cam, R.groundStrip(
-        T.posAt(L.s - 0.002, -L.side * 2), T.posAt(L.s + 0.002, -L.side * 2), 3, road[1] + 0.06
-      ), 'rgba(255,215,140,0.14)', 0.14);
+        T.posAt(L.s - 0.002, -L.side * 2), T.posAt(L.s + 0.002, -L.side * 2), 4, road[1] + 0.06
+      ), 'rgba(255,215,140,0.22)', 0.22);
     }
   }
 
@@ -384,7 +384,7 @@
       var sh = hash01(i * 7 + 3);
       var shades = ['#252a36', '#232834', '#272c39', '#21262f'];
       var shade = shades[Math.floor(sh * 4) % 4];
-      var lt = 1 - Math.abs(((i % 18) / 18) - 0.5) * 2; // 1 at each lamp
+      var lt = 1 - Math.abs(((i % 12) / 12) - 0.5) * 2; // 1 at each lamp (lamps every 12 samples)
       if (lt > 0.05) shade = CU.mix(shade, '#33291a', lt * 0.16);
       R.pushItem(items, cam, [
         [a.x + a.nx * ah, a.y, a.z + a.nz * ah],
@@ -487,8 +487,8 @@
             R.pushItem(items, cam, R.groundStrip(
               T.posAt(li.s - 0.006, -li.side * 1.5),
               T.posAt(li.s + 0.006, -li.side * 1.5),
-              2.6, lp[1] + 0.06
-            ), 'rgba(255,190,100,0.20)', 0.20);
+              3.4, lp[1] + 0.06
+            ), 'rgba(255,190,100,0.30)', 0.30);
           }
         }
       }
@@ -497,13 +497,13 @@
     for (var j = 0; j < n; j += 3) {
       var p = S[j], q = S[(j + 3) % n];
       var m2 = [(p.x + q.x) / 2, (p.y + q.y) / 2, (p.z + q.z) / 2];
-      if (M.eyeDepth(cam, m2) > 240) continue;
+      if (M.eyeDepth(cam, m2) > 280) continue;
       var lat2 = ((j / 3) % 2 === 0) ? 1.5 : -1.5;
       R.pushItem(items, cam, R.groundStrip(
         [p.x + p.nx * lat2, p.y + 0.05, p.z + p.nz * lat2],
         [q.x + q.nx * lat2, q.y + 0.05, q.z + q.nz * lat2],
-        0.9, (p.y + q.y) / 2 + 0.05
-      ), 'rgba(190,210,255,0.07)', 0.07);
+        1.2, (p.y + q.y) / 2 + 0.05
+      ), 'rgba(190,210,255,0.12)', 0.12);
     }
   }
 
@@ -699,10 +699,10 @@
       var base = T.posAt(li.s, -li.side * 1.5);
       var hp = M.project(cam, head), bp = M.project(cam, base);
       if (!hp || !bp) continue;
-      var len = Math.max(26, Math.min(190, 12000 / Math.max(30, bp.depth)));
+      var len = Math.max(26, Math.min(230, 12000 / Math.max(30, bp.depth)));
       var wdt = Math.max(5, Math.min(26, 700 / Math.max(30, bp.depth)));
       var grad2 = ctx.createLinearGradient(0, bp.y, 0, bp.y + len);
-      grad2.addColorStop(0, 'rgba(255,196,110,0.55)');
+      grad2.addColorStop(0, 'rgba(255,196,110,0.65)');
       grad2.addColorStop(1, 'rgba(255,196,110,0)');
       ctx.fillStyle = grad2;
       ctx.fillRect(bp.x - wdt / 2, bp.y, wdt, len);

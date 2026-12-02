@@ -39,13 +39,16 @@
   function f1Boxes(color, dark) {
     var C = color, D = dark;
     return [
-      // floor + diffuser (low, dark) + diffuser strakes (vertical fins)
+      // floor + diffuser (low, dark) + diffuser strakes (vertical fins).
+      // Strakes are pale metal and protrude past the floor's rear edge so
+      // they read from behind instead of vanishing into the dark floor.
       { cx: 0, cy: 0.22, cz: -0.4, sx: 1.7, sy: 0.22, sz: 4.6, color: D },
       { cx: 0, cy: 0.16, cz: -2.55, sx: 1.5, sy: 0.18, sz: 0.4, color: D },
-      { cx: -0.45, cy: 0.16, cz: -2.6, sx: 0.04, sy: 0.22, sz: 0.35, color: D },
-      { cx: -0.15, cy: 0.16, cz: -2.6, sx: 0.04, sy: 0.22, sz: 0.35, color: D },
-      { cx: 0.15, cy: 0.16, cz: -2.6, sx: 0.04, sy: 0.22, sz: 0.35, color: D },
-      { cx: 0.45, cy: 0.16, cz: -2.6, sx: 0.04, sy: 0.22, sz: 0.35, color: D },
+      { cx: -0.45, cy: 0.18, cz: -2.68, sx: 0.05, sy: 0.3, sz: 0.35, color: '#565d6b' },
+      { cx: -0.15, cy: 0.18, cz: -2.68, sx: 0.05, sy: 0.3, sz: 0.35, color: '#565d6b' },
+      { cx: 0.15, cy: 0.18, cz: -2.68, sx: 0.05, sy: 0.3, sz: 0.35, color: '#565d6b' },
+      { cx: 0.45, cy: 0.18, cz: -2.68, sx: 0.05, sy: 0.3, sz: 0.35, color: '#565d6b' },
+      { cx: 0, cy: 0.33, cz: -2.66, sx: 1.3, sy: 0.05, sz: 0.12, color: '#3a3f4a' },
       // main chassis / monocoque: tapered spine, wide at the rear, narrow forward
       { cx: 0, cy: 0.55, cz: 0.1, taper: true, sxR: 0.95, sxF: 0.6, sy: 0.55, sz: 3.4, color: C },
       // nose cone: long taper down to a narrow tip
@@ -63,9 +66,11 @@
       { cx: -0.72, cy: 0.52, cz: 0.75, sx: 0.52, sy: 0.3, sz: 0.25, color: D },
       { cx: 0.72, cy: 0.52, cz: 0.75, sx: 0.52, sy: 0.3, sz: 0.25, color: D },
       // engine cover: tapered spine + glossy top highlight + shark fin
+      // + a raised spine ridge running back toward the rear wing
       { cx: 0, cy: 0.85, cz: -0.9, taper: true, sxR: 0.55, sxF: 0.35, sy: 0.35, sz: 1.6, color: C },
       { cx: 0, cy: 1.04, cz: -0.9, sx: 0.1, sy: 0.04, sz: 1.5, color: '#ffd9a0' },
-      { cx: 0, cy: 1.05, cz: -1.1, sx: 0.06, sy: 0.35, sz: 1.4, color: C },
+      { cx: 0, cy: 1.05, cz: -1.1, sx: 0.08, sy: 0.35, sz: 1.4, color: C },
+      { cx: 0, cy: 1.02, cz: -1.95, sx: 0.12, sy: 0.16, sz: 0.9, color: mix(C, '#ffffff', 0.15) },
       // cockpit opening (dark) + driver helmet
       { cx: 0, cy: 0.82, cz: 0.35, sx: 0.6, sy: 0.18, sz: 0.9, color: '#0a0a12' },
       { cx: 0, cy: 0.98, cz: 0.45, sx: 0.34, sy: 0.3, sz: 0.34, color: '#111118' },
@@ -82,33 +87,47 @@
       // suspension arms (thin, chassis to wheels)
       { cx: -0.68, cy: 0.5, cz: 1.85, sx: 0.5, sy: 0.06, sz: 0.12, color: D },
       { cx: 0.68, cy: 0.5, cz: 1.85, sx: 0.5, sy: 0.06, sz: 0.12, color: D },
-      { cx: -0.68, cy: 0.52, cz: -1.85, sx: 0.5, sy: 0.06, sz: 0.12, color: D },
-      { cx: 0.68, cy: 0.52, cz: -1.85, sx: 0.5, sy: 0.06, sz: 0.12, color: D },
-      // REAR WING: the signature — wide, tall, two elements + endplates
-      { cx: 0, cy: 1.05, cz: -2.55, sx: 1.9, sy: 0.55, sz: 0.12, color: C },
-      { cx: 0, cy: 0.72, cz: -2.5, sx: 1.7, sy: 0.12, sz: 0.3, color: C },
-      { cx: -0.98, cy: 0.9, cz: -2.55, sx: 0.08, sy: 0.85, sz: 0.5, color: D },
-      { cx: 0.98, cy: 0.9, cz: -2.55, sx: 0.08, sy: 0.85, sz: 0.5, color: D },
-      // rear wing top flap (darker red, DRS slot look) + top edge highlight
-      { cx: 0, cy: 1.32, cz: -2.55, sx: 1.9, sy: 0.08, sz: 0.12, color: '#7a0808' },
-      { cx: 0, cy: 1.37, cz: -2.55, sx: 1.9, sy: 0.03, sz: 0.12, color: '#ffd9a0' },
-      // DRS slot gap: thin dark line between the wing elements
-      { cx: 0, cy: 0.88, cz: -2.56, sx: 1.9, sy: 0.06, sz: 0.14, color: '#0a0a0a' },
-      // diffuser + rain light (red glow at the rear centre)
+      { cx: -0.68, cy: 0.52, cz: -1.95, sx: 0.6, sy: 0.06, sz: 0.12, color: D },
+      { cx: 0.68, cy: 0.52, cz: -1.95, sx: 0.6, sy: 0.06, sz: 0.12, color: D },
+      // REAR WING — layered, never one slab: a dark outline frame peeks out
+      // around a 3-panel main plane (thin gaps between the panels), an open
+      // DRS slot band, then a darker upper flap stepped forward so its lit
+      // top face reads as a second element. Bright strips frame the bottom
+      // edge and the flap top; tall endplates carry pale rear-edge strips.
+      { cx: 0, cy: 1.02, cz: -2.62, sx: 2.0, sy: 0.62, sz: 0.08, color: '#0a0a10' },
+      { cx: -0.64, cy: 1.02, cz: -2.55, sx: 0.58, sy: 0.42, sz: 0.10, color: C },
+      { cx: 0, cy: 1.02, cz: -2.55, sx: 0.58, sy: 0.42, sz: 0.10, color: mix(C, '#ffffff', 0.25) },
+      { cx: 0.64, cy: 1.02, cz: -2.55, sx: 0.58, sy: 0.42, sz: 0.10, color: C },
+      { cx: 0, cy: 0.80, cz: -2.62, sx: 1.9, sy: 0.045, sz: 0.06, color: mix(C, '#ffffff', 0.45) },
+      // beam wing (lower element) + its bright top edge
+      { cx: 0, cy: 0.68, cz: -2.52, sx: 1.55, sy: 0.10, sz: 0.28, color: D },
+      { cx: 0, cy: 0.745, cz: -2.52, sx: 1.55, sy: 0.03, sz: 0.28, color: mix(C, '#ffffff', 0.35) },
+      // DRS slot: open dark band between the main plane and the upper flap
+      { cx: 0, cy: 1.29, cz: -2.58, sx: 1.72, sy: 0.06, sz: 0.12, color: '#050507' },
+      // upper flap (second element, darker) + bright top edge highlight
+      { cx: 0, cy: 1.45, cz: -2.48, sx: 1.72, sy: 0.14, sz: 0.10, color: mix(C, '#000000', 0.25) },
+      { cx: 0, cy: 1.535, cz: -2.48, sx: 1.72, sy: 0.03, sz: 0.10, color: '#ffd9a0' },
+      // endplates (tall, dark) + pale vertical rear-edge strips
+      { cx: -0.98, cy: 0.95, cz: -2.55, sx: 0.08, sy: 1.05, sz: 0.55, color: D },
+      { cx: 0.98, cy: 0.95, cz: -2.55, sx: 0.08, sy: 1.05, sz: 0.55, color: D },
+      { cx: -0.98, cy: 0.95, cz: -2.84, sx: 0.09, sy: 1.05, sz: 0.03, color: '#b9c0cc' },
+      { cx: 0.98, cy: 0.95, cz: -2.84, sx: 0.09, sy: 1.05, sz: 0.03, color: '#b9c0cc' },
+      // diffuser rear face + rain light: dark housing, bigger glowing lamp
       { cx: 0, cy: 0.18, cz: -2.72, sx: 1.1, sy: 0.22, sz: 0.12, color: D },
-      { cx: 0, cy: 0.45, cz: -2.78, sx: 0.16, sy: 0.16, sz: 0.06, color: '#ff2a1a', glow: true }
+      { cx: 0, cy: 0.45, cz: -2.74, sx: 0.42, sy: 0.30, sz: 0.05, color: '#0a0a10' },
+      { cx: 0, cy: 0.45, cz: -2.78, sx: 0.34, sy: 0.22, sz: 0.06, color: '#ff2a1a', glow: true }
     ];
   }
 
   // Wheels: 4 exposed slicks as 8-sided cylinders (axis along local X).
   // Fronts smaller than rears (F1 rears are wider).
   function f1Wheels() {
-    var W = '#17171d', HUB = '#3a3f4a';
+    var W = '#26262d', HUB = '#23262e', RING = '#d7dce6';
     return [
-      { cx: -0.92, cy: 0.36, cz: 1.85, r: 0.36, w: 0.38, color: W, hub: HUB, side: -1 },
-      { cx: 0.92, cy: 0.36, cz: 1.85, r: 0.36, w: 0.38, color: W, hub: HUB, side: 1 },
-      { cx: -0.95, cy: 0.38, cz: -1.85, r: 0.38, w: 0.44, color: W, hub: HUB, side: -1 },
-      { cx: 0.95, cy: 0.38, cz: -1.85, r: 0.38, w: 0.44, color: W, hub: HUB, side: 1 }
+      { cx: -0.92, cy: 0.36, cz: 1.85, r: 0.36, w: 0.38, color: W, hub: HUB, rim: RING, side: -1 },
+      { cx: 0.92, cy: 0.36, cz: 1.85, r: 0.36, w: 0.38, color: W, hub: HUB, rim: RING, side: 1 },
+      { cx: -1.08, cy: 0.38, cz: -2.0, r: 0.38, w: 0.48, color: W, hub: HUB, rim: RING, side: -1 },
+      { cx: 1.08, cy: 0.38, cz: -2.0, r: 0.38, w: 0.48, color: W, hub: HUB, rim: RING, side: 1 }
     ];
   }
 
@@ -278,7 +297,8 @@
         depth: 0
       });
     }
-    // outer cap (dark tyre face) + hub, on the outward side
+    // outer cap (dark tyre face) + silver rim ring + dark hub, on the
+    // outward side — the ring is what makes the rear wheels read from behind
     var ox = w.cx + w.side * (w.w / 2 + 0.01);
     var hr = w.r * 0.72;
     var cap = [
@@ -291,8 +311,19 @@
       color: shadeFace(w.color, nrm, false, cam, faceCentre(cap)),
       glow: false, depth: 0
     });
+    var oxR = w.cx + w.side * (w.w / 2 + 0.015);
+    var hrR = w.r * 0.62;
+    var ring = [
+      xform([oxR, w.cy - hrR, w.cz - hrR]), xform([oxR, w.cy - hrR, w.cz + hrR]),
+      xform([oxR, w.cy + hrR, w.cz + hrR]), xform([oxR, w.cy + hrR, w.cz - hrR])
+    ];
+    out.push({
+      p: ring,
+      color: shadeFace(w.rim || w.hub, nrm, false, cam, faceCentre(ring)),
+      glow: false, depth: 0
+    });
     var ox2 = w.cx + w.side * (w.w / 2 + 0.02);
-    var hr2 = w.r * 0.38;
+    var hr2 = w.r * 0.34;
     var hub = [
       xform([ox2, w.cy - hr2, w.cz - hr2]), xform([ox2, w.cy - hr2, w.cz + hr2]),
       xform([ox2, w.cy + hr2, w.cz + hr2]), xform([ox2, w.cy + hr2, w.cz - hr2])

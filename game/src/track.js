@@ -121,10 +121,10 @@
   // ---------- floodlights: tall poles with a bright head, alternating sides ----------
   var LIGHTS = [];
   (function buildLights() {
-    for (var i = 0; i < T.N; i += 18) {
+    for (var i = 0; i < T.N; i += 12) {
       var s = i / T.N;
       var p = T.sampleAt(s);
-      var side = (i / 18) % 2 === 0 ? 1 : -1;   // alternate left / right
+      var side = (i / 12) % 2 === 0 ? 1 : -1;   // alternate left / right
       var lat = side * (T.ROAD_HALF + 3.5);
       LIGHTS.push({
         x: p.x + p.nx * lat, y: p.y, z: p.z + p.nz * lat,
