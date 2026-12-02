@@ -83,10 +83,12 @@
         cd.style.display = 'block';
       } else cd.style.display = 'none';
     }
-    // pre-place a few skid marks for the play / hairpin shots
+    // pre-place a few skid marks for the play / hairpin shots (a longer
+    // braking-zone trail for the hairpin)
     st.skids = [];
     if (name === 'hairpin' || name === 'play') {
-      for (var m = 1; m <= 5; m++) {
+      var nSkids = name === 'hairpin' ? 9 : 5;
+      for (var m = 1; m <= nSkids; m++) {
         var bs = def.s - m * 0.0016;
         var bp = T.posAt(bs, def.lat + (m % 2 === 0 ? 0.9 : -0.9));
         var bp2 = T.posAt(bs - 0.0012, def.lat + (m % 2 === 0 ? 0.9 : -0.9));

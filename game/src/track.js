@@ -174,6 +174,27 @@
       }
       BUILDINGS.push({ x: b[0], z: b[1], w: w, d: d, h: h, wins: wins });
     }
+    // background ring: taller, dimmer towers for a second skyline layer
+    var bgSpots = [
+      [-260, -140, 50, 30], [380, -120, 48, 34], [420, 180, 52, 30],
+      [260, 360, 44, 30], [-40, 380, 46, 32], [-240, 330, 40, 28],
+      [120, -170, 44, 30], [330, 330, 40, 26]
+    ];
+    for (var j = 0; j < bgSpots.length; j++) {
+      var gb = bgSpots[j];
+      var gw = gb[2], gd = gb[3];
+      var gh = 45 + R() * 30;
+      var gwins = [];
+      var gcols = Math.max(2, Math.floor(gw / 5)), grows = Math.max(3, Math.floor(gh / 4));
+      for (var gx = 0; gx < gcols; gx++) {
+        for (var gy = 0; gy < grows; gy++) {
+          if (R() < 0.25) {
+            gwins.push({ u: (gx + 0.5) / gcols, v: (gy + 0.5) / grows, warm: R() < 0.5 });
+          }
+        }
+      }
+      BUILDINGS.push({ x: gb[0], z: gb[1], w: gw, d: gd, h: gh, wins: gwins, dim: true });
+    }
   })();
 
   // ---------- sectors (for the SECTOR label): 3 equal sectors ----------

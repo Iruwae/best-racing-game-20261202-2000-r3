@@ -95,6 +95,10 @@
   var M = global.M3;
   var R = global.RENDER;
   var T = global.TRACK;
+  var CU = global.ColorUtil;
+
+  // Neon sign palette for the skyline.
+  var NEON = ['#35e0ff', '#ff4fd8', '#ffb84d'];
 
   // Push a world quad into items with its painter depth.
   function pushItem(items, cam, pts, color, alpha, glow) {
@@ -107,7 +111,22 @@
     items.push({ p: pts, color: color, alpha: (alpha === undefined ? 1 : alpha), glow: !!glow, depth: d / 4, layer: 0 });
   }
 
-  // ---------- buildings: dark boxes, lit windows on the faces ----------
+  // ---------- buildings: procedural towers built from facade modules ----------
+  // Each tower is a solid silhouette with a window GRID (frame + glass +
+  // transom + curtain), balconies, AC units, neon signs, rooftop tanks and
+  // antenna beacons — modules, not flat boxes with random dots. Near faces
+  // get full modules; far faces get single-quad windows; the background
+  // ring is dimmer (depth layers).
+  // winQuad: a quad on a facade plane. (wx,wy,wz) centre, (ux,uz) half-width
+  // vector along the face, (ox,oz) outward offset, ho height.
+  function winQuad(wx, wy, wz, ux, uz, ox, oz, ho) {
+    return [
+      [wx - ux + ox, wy - ho / 2, wz - uz + oz],
+      [wx + ux + ox, wy - ho / 2, wz + uz + oz],
+      [wx + ux + ox, wy + ho / 2, wz + uz + oz],
+      [wx - ux + ox, wy + ho / 2, wz - uz + oz]
+    ];
+  }
   function collectBuildings(items, cam) {
     var list = T.BUILDINGS;
     for (var i = 0; i < list.length; i++) {
@@ -125,34 +144,118 @@
         { pts: [corners[2], corners[3], [b.x - hw, h, b.z + hd], [b.x - hw, h, b.z - hd]], n: [0, 0, 1], u: [-1, 0, 0], w: b.w },
         { pts: [corners[3], corners[0], [b.x - hw, h, b.z - hd], [b.x - hw, h, b.z + hd]], n: [-1, 0, 0], u: [0, 0, -1], w: b.d }
       ];
+      var bDist = M.eyeDepth(cam, [b.x, h / 2, b.z]);
+      var near = bDist < 120;
+      var roofDone = false;
       for (var f = 0; f < faces.length; f++) {
         var fc = faces[f];
         var cen = [(fc.pts[0][0] + fc.pts[2][0]) / 2, h / 2, (fc.pts[0][2] + fc.pts[2][2]) / 2];
         var toEye = M.vsub(cam.eye, cen);
         if (M.vdot(fc.n, toEye) <= 0) continue; // back face
-        // facade: dark blue-grey, light enough to read as a tower silhouette
-        pushItem(items, cam, fc.pts, '#141b30', 1);
-      // lit windows on this face (skipped when the tower is very close to
-      // the camera — near windows project huge and read as floating panels)
-      var bDist = M.eyeDepth(cam, [b.x, h / 2, b.z]);
-      var showWins = bDist > 30;
-      if (showWins) {
-        for (var k = 0; k < b.wins.length; k++) {
-          var wn = b.wins[k];
-          var wx = cen[0] + fc.u[0] * (wn.u - 0.5) * fc.w;
-          var wz = cen[2] + fc.u[2] * (wn.u - 0.5) * fc.w;
-          var wy = wn.v * h;
-          var wo = 1.2, ho = 1.7;
-          // small quad on the facade plane (offset slightly outward)
-          var ox = fc.n[0] * 0.15, oz = fc.n[2] * 0.15;
-          var ux = fc.u[0] * wo / 2, uz = fc.u[2] * wo / 2;
-          var quad = [
-            [wx - ux + ox, wy - ho / 2, wz - uz + oz],
-            [wx + ux + ox, wy - ho / 2, wz + uz + oz],
-            [wx + ux + ox, wy + ho / 2, wz + uz + oz],
-            [wx - ux + ox, wy + ho / 2, wz - uz + oz]
-          ];
-          pushItem(items, cam, quad, wn.warm ? '#ffca6a' : '#9fd8ff', 0.95, true);
+        // facade: per-face shading — faces turned toward the circuit centre
+        // catch more light, so towers read as solid volumes, not flat cards
+        var toCen = M.vnorm([80 - cen[0], 0, 110 - cen[2]]);
+        var facing = Math.max(0, fc.n[0] * toCen[0] + fc.n[2] * toCen[2]);
+        var facade = CU.mix('#131a2e', '#26324f', 0.2 + 0.5 * facing);
+        if (b.dim) facade = CU.shade(facade, 0.7, 0);
+        pushItem(items, cam, fc.pts, facade, 1);
+        // small outward offset so windows sit on the facade plane
+        var ox = fc.n[0] * 0.15, oz = fc.n[2] * 0.15;
+        // grime streaks: thin dark verticals running down the facade
+        if (bDist < 220) {
+          var gr = T.rng(5000 + i * 13 + f);
+          for (var g = 0; g < 2; g++) {
+            var gu = (gr() - 0.5) * fc.w * 0.8;
+            var gx = cen[0] + fc.u[0] * gu, gz = cen[2] + fc.u[2] * gu;
+            var gw = 0.5 + gr() * 0.7, gh = h * (0.4 + gr() * 0.5);
+            var gux = fc.u[0] * gw / 2, guz = fc.u[2] * gw / 2;
+            pushItem(items, cam, [
+              [gx - gux + ox, h - gh, gz - guz + oz],
+              [gx + gux + ox, h - gh, gz + guz + oz],
+              [gx + gux + ox, h, gz + guz + oz],
+              [gx - gux + ox, h, gz - guz + oz]
+            ], 'rgba(0,0,0,0.28)', 0.28);
+          }
+        }
+      // windows: a full grid — every cell gets a frame + glass, lit cells
+      // also a transom bar and sometimes a curtain. Near faces get the full
+      // module; far faces only draw lit windows. (Skipped when the tower is
+      // very close — near windows project huge and read as floating panels.)
+      if (bDist > 30) {
+        var cols = Math.max(2, Math.floor(b.w / 5)), rows = Math.max(3, Math.floor(h / 4));
+        var wo = near ? 1.5 : 1.2, ho = near ? 2.1 : 1.7;
+        for (var cy = 0; cy < rows; cy++) {
+          for (var cx2 = 0; cx2 < cols; cx2++) {
+            var u = (cx2 + 0.5) / cols, v = (cy + 0.5) / rows;
+            var lit = null;
+            for (var k = 0; k < b.wins.length; k++) {
+              var wn = b.wins[k];
+              if (Math.abs(wn.u - u) < 0.01 && Math.abs(wn.v - v) < 0.01) { lit = wn; break; }
+            }
+            if (!near && !lit) continue; // far faces: only lit windows
+            var wx = cen[0] + fc.u[0] * (u - 0.5) * fc.w;
+            var wz = cen[2] + fc.u[2] * (u - 0.5) * fc.w;
+            var wy = v * h;
+            var ux = fc.u[0] * wo / 2, uz = fc.u[2] * wo / 2;
+            var glass = lit ? (lit.warm ? '#ffca6a' : '#9fd8ff') : '#141d2e';
+            if (b.dim) glass = lit ? '#7fb8d8' : '#101623';
+            if (near) {
+              pushItem(items, cam, winQuad(wx, wy, wz, fc.u[0] * (wo / 2 + 0.18), fc.u[2] * (wo / 2 + 0.18), ox, oz, ho + 0.36), '#0b0f1c', 1);
+            }
+            pushItem(items, cam, winQuad(wx, wy, wz, ux, uz, ox, oz, ho), glass, lit ? 0.95 : 1, !!lit);
+            if (near && lit) {
+              // transom bar across the middle + curtain over one pane
+              pushItem(items, cam, winQuad(wx, wy, wz, ux, uz, ox, oz, 0.14), '#0b0f1c', 1);
+              var cur = T.rng(9000 + i * 31 + f * 7 + cy * 3 + cx2);
+              if (cur() < 0.4) {
+                var cside = cur() < 0.5 ? -1 : 1;
+                var ccx = wx + fc.u[0] * cside * wo / 4, ccz = wz + fc.u[2] * cside * wo / 4;
+                pushItem(items, cam, winQuad(ccx, wy, ccz, fc.u[0] * wo / 4, fc.u[2] * wo / 4, ox, oz, ho - 0.2), lit.warm ? '#241c12' : '#131c28', 1);
+              }
+            }
+          }
+        }
+        // balconies on some near faces (slab + railing band)
+        if (near && i % 3 === 0) {
+          for (var bv = 0; bv < 2; bv++) {
+            var by = h * (0.35 + bv * 0.3);
+            var bu = (bv === 0 ? -0.2 : 0.25) * fc.w;
+            var bx = cen[0] + fc.u[0] * bu, bz = cen[2] + fc.u[2] * bu;
+            var bux = fc.u[0] * fc.w * 0.11, buz = fc.u[2] * fc.w * 0.11;
+            pushItem(items, cam, winQuad(bx, by, bz, bux, buz, ox, oz, 0.18), '#1a2236', 1);
+            pushItem(items, cam, winQuad(bx, by + 0.55, bz, bux, buz, ox, oz, 0.9), 'rgba(140,160,190,0.35)', 0.35);
+          }
+        }
+        // AC units under some lit windows (near faces)
+        if (near) {
+          var acr = T.rng(7000 + i * 17 + f);
+          for (var k2 = 0; k2 < b.wins.length; k2++) {
+            if (acr() > 0.25) continue;
+            var wn2 = b.wins[k2];
+            var ax = cen[0] + fc.u[0] * (wn2.u - 0.5) * fc.w;
+            var az = cen[2] + fc.u[2] * (wn2.u - 0.5) * fc.w;
+            var ay = wn2.v * h - 1.6;
+            if (ay < 1) continue;
+            pushItem(items, cam, winQuad(ax, ay, az, fc.u[0] * 0.45, fc.u[2] * 0.45, ox, oz, 0.7), '#232a38', 1);
+          }
+        }
+        // neon sign on designated buildings (near faces)
+        if (near && i % 5 === 2) {
+          var nc = NEON[i % 3];
+          var nu = (i % 2 === 0 ? -0.32 : 0.32) * fc.w;
+          var nx = cen[0] + fc.u[0] * nu, nz = cen[2] + fc.u[2] * nu;
+          var ny = h * 0.55, nh = Math.min(9, h * 0.45);
+          pushItem(items, cam, winQuad(nx, ny, nz, fc.u[0] * 0.7, fc.u[2] * 0.7, ox, oz, nh), nc, 0.95, true);
+          pushItem(items, cam, winQuad(nx, ny, nz, fc.u[0] * 0.22, fc.u[2] * 0.22, ox, oz, nh - 0.6), '#ffffff', 0.9, true);
+        }
+        // rooftop tank + antenna + red beacon (once per building)
+        if (!roofDone && bDist < 220) {
+          roofDone = true;
+          var tx = cen[0] + fc.u[0] * fc.w * 0.2, tz = cen[2] + fc.u[2] * fc.w * 0.2;
+          pushItem(items, cam, winQuad(tx, h + 0.8, tz, fc.u[0] * 1.1, fc.u[2] * 1.1, ox, oz, 1.6), '#1a2236', 1);
+          var ax2 = cen[0] - fc.u[0] * fc.w * 0.25, az2 = cen[2] - fc.u[2] * fc.w * 0.25;
+          pushItem(items, cam, winQuad(ax2, h + 1.5, az2, fc.u[0] * 0.06, fc.u[2] * 0.06, ox, oz, 3.0), '#232a38', 1);
+          pushItem(items, cam, winQuad(ax2, h + 3.1, az2, fc.u[0] * 0.25, fc.u[2] * 0.25, ox, oz, 0.5), '#ff3b30', 0.95, true);
         }
       }
       // (no roof cap: from a low chase cam it projects as a detached white slab)
@@ -199,13 +302,13 @@
       ];
       // quad-ify the triangle (duplicate last point)
       pushItem(items, cam, [cone[0], cone[1], cone[2], cone[2]], 'rgba(255,220,150,0.02)', 0.02);
-      // pool of light on the asphalt under the lamp
-      var pool = R.groundStrip(
-        [road[0] - rx * 0, road[1], road[2]], [road[0], road[1], road[2]], 0, 0
-      );
+      // pool of light on the asphalt under the lamp (bright core + wide wash)
       pushItem(items, cam, R.groundStrip(
         T.posAt(L.s - 0.004, -L.side * 2), T.posAt(L.s + 0.004, -L.side * 2), 6, road[1] + 0.05
-      ), 'rgba(255,205,120,0.10)', 0.10);
+      ), 'rgba(255,205,120,0.16)', 0.16);
+      pushItem(items, cam, R.groundStrip(
+        T.posAt(L.s - 0.002, -L.side * 2), T.posAt(L.s + 0.002, -L.side * 2), 3, road[1] + 0.06
+      ), 'rgba(255,215,140,0.14)', 0.14);
     }
   }
 
@@ -258,6 +361,11 @@
   function collectTrack(items, cam, streaks) {
     var S = T.SAMPLES, n = S.length;
     var eye = cam.eye;
+    // stateless deterministic hash in [0,1) for per-segment texture variation
+    function hash01(k) {
+      var x = Math.sin(k * 127.1 + 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    }
     for (var i = 0; i < n; i++) {
       var a = S[i], b = S[(i + 1) % n];
       var mid = [(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2];
@@ -271,28 +379,87 @@
       if (fwd && M.vdot(toMid, fwd) < -12) continue;
 
       var ah = T.ROAD_HALF;
-      // asphalt quad (slightly varied shade per segment for texture)
-      var shade = (i % 2 === 0) ? '#252a36' : '#232834';
+      // asphalt: procedural texture via per-segment hash — 4 aggregate shades,
+      // warm tint near each floodlight, plus patch repairs / cracks / oil stains
+      var sh = hash01(i * 7 + 3);
+      var shades = ['#252a36', '#232834', '#272c39', '#21262f'];
+      var shade = shades[Math.floor(sh * 4) % 4];
+      var lt = 1 - Math.abs(((i % 18) / 18) - 0.5) * 2; // 1 at each lamp
+      if (lt > 0.05) shade = CU.mix(shade, '#33291a', lt * 0.16);
       R.pushItem(items, cam, [
         [a.x + a.nx * ah, a.y, a.z + a.nz * ah],
         [b.x + b.nx * ah, b.y, b.z + b.nz * ah],
         [b.x - b.nx * ah, b.y, b.z - b.nz * ah],
         [a.x - a.nx * ah, a.y, a.z - a.nz * ah]
       ], shade, 1);
-      // edge lines (thin white strips on both edges)
+      // patch repair: darker inset rectangle on ~1 in 10 segments
+      if (sh < 0.10) {
+        var po = (hash01(i * 13 + 5) - 0.5) * 7;
+        R.pushItem(items, cam, [
+          [a.x + a.nx * (po - 2.5), a.y + 0.02, a.z + a.nz * (po - 2.5)],
+          [b.x + b.nx * (po - 2.5), b.y + 0.02, b.z + b.nz * (po - 2.5)],
+          [b.x + b.nx * (po + 2.5), b.y + 0.02, b.z + b.nz * (po + 2.5)],
+          [a.x + a.nx * (po + 2.5), a.y + 0.02, a.z + a.nz * (po + 2.5)]
+        ], '#1d212b', 0.9);
+      } else if (sh < 0.16) {
+        // crack: thin dark diagonal across the road
+        var c0 = [a.x + (b.x - a.x) * 0.2 - a.nx * 3, 0, a.z + (b.z - a.z) * 0.2 - a.nz * 3];
+        var c1 = [a.x + (b.x - a.x) * 0.8 + a.nx * 3, 0, a.z + (b.z - a.z) * 0.8 + a.nz * 3];
+        R.pushItem(items, cam, R.groundStrip(c0, c1, 0.08, (a.y + b.y) / 2 + 0.03), 'rgba(8,10,16,0.6)', 0.6);
+      } else if (sh < 0.22) {
+        // oil stain near the racing line
+        var so = (hash01(i * 17 + 11) - 0.5) * 4;
+        R.pushItem(items, cam, R.groundStrip(
+          [a.x + a.nx * so, a.y + 0.03, a.z + a.nz * so],
+          [b.x + b.nx * so, b.y + 0.03, b.z + b.nz * so],
+          0.9, (a.y + b.y) / 2 + 0.03
+        ), 'rgba(4,5,9,0.5)', 0.5);
+      }
+      // puddle: dark mirror-like patch with a Fresnel reflection streak —
+      // far puddles (glancing angle) reflect the floodlights much more
+      if (sh >= 0.22 && sh < 0.27 && d < 130) {
+        var pu = (hash01(i * 19 + 7) - 0.5) * 6;
+        R.pushItem(items, cam, R.groundStrip(
+          [a.x + a.nx * pu, a.y + 0.03, a.z + a.nz * pu],
+          [b.x + b.nx * pu, b.y + 0.03, b.z + b.nz * pu],
+          1.7, (a.y + b.y) / 2 + 0.03
+        ), '#0a1220', 0.9);
+        var fr = 0.15 + 0.45 * Math.min(1, d / 160);
+        R.pushItem(items, cam, R.groundStrip(
+          [a.x + a.nx * pu, a.y + 0.04, a.z + a.nz * pu],
+          [b.x + b.nx * pu, b.y + 0.04, b.z + b.nz * pu],
+          0.4, (a.y + b.y) / 2 + 0.04
+        ), 'rgba(255,200,120,' + fr.toFixed(2) + ')', fr);
+      }
+      // edge lines (thin white strips on both edges), worn: each line is two
+      // halves and a worn half is skipped; alpha varies along the road
+      function segPt(u) {
+        return {
+          x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u,
+          nx: a.nx + (b.nx - a.nx) * u, nz: a.nz + (b.nz - a.nz) * u
+        };
+      }
       for (var side = -1; side <= 1; side += 2) {
         var e = side * (ah - 0.35), w = 0.35;
-        R.pushItem(items, cam, [
-          [a.x + a.nx * (e - w), a.y + 0.03, a.z + a.nz * (e - w)],
-          [b.x + b.nx * (e - w), b.y + 0.03, b.z + b.nz * (e - w)],
-          [b.x + b.nx * (e + w), b.y + 0.03, b.z + b.nz * (e + w)],
-          [a.x + a.nx * (e + w), a.y + 0.03, a.z + a.nz * (e + w)]
-        ], '#dfe6ee', 0.85);
+        for (var half = 0; half < 2; half++) {
+          if (hash01(i * 31 + side * 7 + half * 3 + 1) < 0.22) continue; // worn gap
+          var p0 = segPt(half * 0.5), p1 = segPt(half * 0.5 + 0.5);
+          var ea = 0.7 + 0.25 * hash01(i * 23 + side * 5 + half * 11);
+          R.pushItem(items, cam, [
+            [p0.x + p0.nx * (e - w), p0.y + 0.03, p0.z + p0.nz * (e - w)],
+            [p1.x + p1.nx * (e - w), p1.y + 0.03, p1.z + p1.nz * (e - w)],
+            [p1.x + p1.nx * (e + w), p1.y + 0.03, p1.z + p1.nz * (e + w)],
+            [p0.x + p0.nx * (e + w), p0.y + 0.03, p0.z + p0.nz * (e + w)]
+          ], '#dfe6ee', ea);
+        }
       }
-      // centre dashes (every 3rd segment)
+      // centre dashes (every 3rd segment) — on the road surface, not y=0:
+      // groundStrip takes its y from the 4th argument, so pass the true
+      // surface elevation (a dash at y=0 floats in the sky wherever the
+      // road dips below sea level, e.g. the hairpin at s=0.80).
       if (i % 3 === 0) {
         R.pushItem(items, cam, R.groundStrip(
-          [a.x, a.y + 0.03, a.z], [b.x, b.y + 0.03, b.z], 0.28, 0
+          [a.x, a.y + 0.03, a.z], [b.x, b.y + 0.03, b.z], 0.28, (a.y + b.y) / 2 + 0.03
         ), '#e8eef4', 0.8);
       }
       // curbs on corners: red/white blocks on the outside edge
@@ -335,7 +502,7 @@
       R.pushItem(items, cam, R.groundStrip(
         [p.x + p.nx * lat2, p.y + 0.05, p.z + p.nz * lat2],
         [q.x + q.nx * lat2, q.y + 0.05, q.z + q.nz * lat2],
-        0.9, 0
+        0.9, (p.y + q.y) / 2 + 0.05
       ), 'rgba(190,210,255,0.07)', 0.07);
     }
   }
@@ -350,7 +517,7 @@
         [s.p[0] + s.rx * 0.3, s.p[1] + 0.05, s.p[2] + s.rz * 0.3],
         [s.q[0] + s.rx * 0.3, s.q[1] + 0.05, s.q[2] + s.rz * 0.3],
         [s.q[0] - s.rx * 0.3, s.q[1] + 0.05, s.q[2] - s.rz * 0.3]
-      ], 'rgba(8,8,12,0.55)', 0.55);
+      ], 'rgba(8,8,12,0.65)', 0.65);
     }
   }
 
@@ -389,8 +556,16 @@
   // state: {color, dark, pos, heading, number}
   function collectCar(items, cam, car, spray, numbers, speedKmh) {
     var tmp = [];
-    var res = global.CAR.emitCar(car.color, car.dark, car.pos, car.heading, tmp);
+    var res = global.CAR.emitCar(car.color, car.dark, car.pos, car.heading, tmp, cam);
     var groundY = car.pos[1];
+    // soft shadow on the asphalt under the car (grounds it, ambient occlusion)
+    var fwdX = Math.sin(car.heading), fwdZ = Math.cos(car.heading);
+    var sh = R.groundStrip(
+      [car.pos[0] - fwdX * 2.9, groundY + 0.02, car.pos[2] - fwdZ * 2.9],
+      [car.pos[0] + fwdX * 2.9, groundY + 0.02, car.pos[2] + fwdZ * 2.9],
+      1.15, groundY + 0.02
+    );
+    items.push({ p: sh, color: 'rgba(3,5,10,0.5)', alpha: 0.5, glow: false, depth: R.quadDepth(cam, sh), layer: 0 });
     for (var i = 0; i < tmp.length; i++) {
       var f = tmp[i];
       f.depth = R.quadDepth(cam, f.p);
@@ -457,6 +632,7 @@
   var M = global.M3;
   var R = global.RENDER;
   var T = global.TRACK;
+  var CU = global.ColorUtil;
 
   // ---------- rain: seeded diagonal streaks (static in frozen shots) ----------
   var RAIN = [];
@@ -523,10 +699,10 @@
       var base = T.posAt(li.s, -li.side * 1.5);
       var hp = M.project(cam, head), bp = M.project(cam, base);
       if (!hp || !bp) continue;
-      var len = Math.max(26, Math.min(150, 9000 / Math.max(30, bp.depth)));
+      var len = Math.max(26, Math.min(190, 12000 / Math.max(30, bp.depth)));
       var wdt = Math.max(5, Math.min(26, 700 / Math.max(30, bp.depth)));
       var grad2 = ctx.createLinearGradient(0, bp.y, 0, bp.y + len);
-      grad2.addColorStop(0, 'rgba(255,196,110,0.45)');
+      grad2.addColorStop(0, 'rgba(255,196,110,0.55)');
       grad2.addColorStop(1, 'rgba(255,196,110,0)');
       ctx.fillStyle = grad2;
       ctx.fillRect(bp.x - wdt / 2, bp.y, wdt, len);
@@ -584,8 +760,15 @@
       var it = items[j];
       var sp = R.projectQuad(cam, it.p);
       if (!sp) continue;
+      var col = it.color;
+      // distance fog: far faces fade toward the night sky (cheap depth cue;
+      // glow items are light sources and stay bright)
+      if (!it.glow && col.charAt(0) === '#' && it.depth > 140) {
+        var fog = Math.min(0.8, (it.depth - 140) / 220);
+        if (fog > 0.01) col = CU.mix(col, '#0a1024', fog);
+      }
       if (it.glow) ctx.globalCompositeOperation = 'lighter';
-      R.fillQuad(ctx, sp, it.color, it.alpha);
+      R.fillQuad(ctx, sp, col, it.alpha);
       if (it.glow) ctx.globalCompositeOperation = 'source-over';
     }
     drawGlowPass(ctx, cam, glows);
